@@ -66,6 +66,17 @@ for what's shipped, not a placeholder:
   hardware, which can be far more aggressive than the simulator's own
   behavior. Physical-iPhone confirmation of this timing is a documented
   follow-up, not a release gate (see Validation tier below).
+- **The swarm itself (since 0.4.15).** pear-end suspends Hyperswarm once the
+  linger Bare Kit passes it has run out (your linger, capped by Bare Kit at
+  the background time iOS has left), closing every connection and releasing
+  the DHT socket. Returning within the linger cancels that, so a quick switch
+  changes nothing. After a longer background, the resume rebinds the socket,
+  announces every joined topic again and dials known peers, and
+  `PearSwarm.state` reaches `connected` through an ordinary transition. If
+  iOS freezes the app before the linger runs out, the suspend runs when the
+  app comes back, followed straight away by the resume, which still refreshes
+  the swarm. This is covered by pear-end's tests and an Android emulator run,
+  not yet by an iOS device or simulator run.
 
 If your use case needs the swarm to keep running while the user is in
 another app, you need a real iOS background mode (e.g. VoIP, if your

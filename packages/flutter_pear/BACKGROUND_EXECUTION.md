@@ -29,7 +29,12 @@ aspirational.
    `PearLifecycleDefaults.linger` (20 seconds by default) with no foreground
    return in between: `PearLifecycle` automatically calls `Pear.suspend()`,
    which suspends the native Bare Kit worklet and sets every joined
-   `PearSwarm.state` to `PearSwarmState.suspended`. A quick app-switch
+   `PearSwarm.state` to `PearSwarmState.suspended`. Inside the worklet,
+   pear-end suspends Hyperswarm at once: every connection is closed (peers see
+   it end within about a second), discovery stops, and the DHT socket is
+   released, so the OS never freezes the process with live sockets. While
+   suspended, `state` stays `suspended`; the closes are not reported as
+   `reconnecting`. `connections` still reports each close. A quick app-switch
    (foregrounding again before the linger window elapses — a notification
    pull-down, a permission dialog, a share sheet) never suspends anything at
    all; nothing observable changes.
@@ -38,10 +43,15 @@ aspirational.
    whatever this generation already knows locally (`connected` if a peer
    connection is still tracked, `reconnecting` if it was connected before
    and lost its peers, `discovering` if it never connected before
-   suspending) — a same-worklet-generation, best-effort signal. If pear-end
-   itself independently notices a real change once running again (e.g. the
-   OS actually dropped every socket while backgrounded), that arrives
-   separately, in its own time, as an ordinary `PearSwarmState` transition.
+   suspending) — a same-worklet-generation, best-effort signal. After a real
+   suspend that is `reconnecting` (the suspend closed every connection) or
+   `discovering`. **Guaranteed since 0.4.15:** pear-end then resumes Hyperswarm
+   on a fresh DHT socket, announces every topic joined before the suspend
+   again and dials the peers it knows, and the swarm reaches `connected`
+   through an ordinary transition when a peer answers. On an Android 10
+   emulator against a desktop peer, the new connection came about 1 s after
+   the return. Before 0.4.15 the worklet kept its old sockets, and on an
+   Android 13 phone no connection came back within 90 s.
 4. **Manual override**: `pear.lifecycle.policy = PearLifecyclePolicy.manual`
    opts out of automatic suspend/resume entirely — `Pear.suspend()`/
    `Pear.resume()` stay public and callable directly either way.

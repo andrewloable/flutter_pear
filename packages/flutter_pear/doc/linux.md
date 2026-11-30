@@ -87,6 +87,23 @@ directory by default, matching the same "never let a backup/sync restore
 fork a Hypercore writer key onto a second device" rationale documented for
 the other platforms.
 
+The full path is `$XDG_DATA_HOME/<application id>/flutter_pear/`, where the
+application id is the runner's `APPLICATION_ID` (in `linux/CMakeLists.txt`),
+or the program name if the app has none.
+
+**Per app since 0.4.15.** Older versions used one shared `$XDG_DATA_HOME/flutter_pear` folder for
+every flutter_pear app of the user, so a second flutter_pear app on the same
+computer opened the same store and failed with `STORAGE_UNAVAILABLE`. Each
+app now gets its own `$XDG_DATA_HOME/<application id>/flutter_pear`. The bare-runtime cache stays shared, because it
+holds only a checksum-verified binary.
+
+**Moving an old store by hand.** flutter_pear never moves the old folder on
+its own, because another app may own it. If your app was the only flutter_pear
+app on the machine and you want its old data back: quit the app, then move the
+old folder's `pear-corestore` and `pear-bulk` into the new folder (leave
+`bare-runtime` where it is). If the app has already started once on the new
+version, delete the new, empty `pear-corestore` first.
+
 ## The `bare` runtime is fetched automatically, not a manual install
 
 **As of flutter_pear-8f6, a flutter_pear Linux app fetches its own `bare`

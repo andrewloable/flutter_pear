@@ -169,6 +169,23 @@ appending `flutter_pear/`, never `Documents` or anywhere iCloud-synced —
 restoring Hypercore writer keys onto a second device via a document sync
 would fork cores, not just duplicate a file.
 
+The full path is `~/Library/Application Support/<bundle identifier>/flutter_pear/`
+(the bundle identifier is `PRODUCT_BUNDLE_IDENTIFIER` in
+`macos/Runner/Configs/AppInfo.xcconfig`).
+
+**Per app since 0.4.15.** Older versions used one shared `~/Library/Application Support/flutter_pear` folder for
+every flutter_pear app of the user, so a second flutter_pear app on the same
+computer opened the same store and failed with `STORAGE_UNAVAILABLE`. Each
+app now gets its own `~/Library/Application Support/<bundle identifier>/flutter_pear`. The bare-runtime cache stays shared, because it
+holds only a checksum-verified binary.
+
+**Moving an old store by hand.** flutter_pear never moves the old folder on
+its own, because another app may own it. If your app was the only flutter_pear
+app on the machine and you want its old data back: quit the app, then move the
+old folder's `pear-corestore` and `pear-bulk` into the new folder (leave
+`bare-runtime` where it is). If the app has already started once on the new
+version, delete the new, empty `pear-corestore` first.
+
 ## What's covered, and what to expect while testing
 
 `flutter_pear_example` has a real `macos/` runner (`flutter_pear-b6g`,

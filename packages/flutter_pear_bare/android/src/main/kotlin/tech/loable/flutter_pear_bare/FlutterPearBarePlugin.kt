@@ -155,7 +155,11 @@ class FlutterPearBarePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     result.error("worklet_start_failed", e.message, null)
                 }
             }
-            "suspend" -> withRunningWorklet(result) { it.suspend() }
+            // Linger 0 (flutter_pear-dg0): Dart's PearLifecycle has already waited out its
+            // linger before calling this, so the worklet should suspend its swarm now. The
+            // no-argument suspend() passes Bare Kit's default, which its suspension.c turns
+            // into 30000 ms, and pear-end waits out the linger it is given.
+            "suspend" -> withRunningWorklet(result) { it.suspend(0) }
             "resume" -> withRunningWorklet(result) { it.resume() }
             "terminate" -> { terminateWorklet(); result.success(null) }
             else -> result.notImplemented()

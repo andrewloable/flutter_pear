@@ -1,3 +1,30 @@
+## 0.4.15
+
+**Fixed: after a lifecycle suspend and resume, the swarm never reconnected (flutter_pear-dg0).**
+The worklet kept its Hyperswarm sockets open while suspended, the OS froze the process with them,
+and after the return the same DHT node never reconnected (no connection within 90 s on an Android 13
+phone). pear-end now calls Hyperswarm's own `suspend()` when the worklet suspends (every connection
+closes, discovery stops, the DHT socket is released) and `resume()` when it resumes (a fresh socket,
+every joined topic announced again, known peers dialed). `PearSwarm.state` stays `suspended` while
+suspended and reaches `connected` through an ordinary transition after the return; on an Android
+emulator the new connection came about 1 s after the return. The suspend waits for the linger Bare
+passes: Android's host now passes 0 (Dart has already waited out its linger), and iOS passes your
+linger, so a return within it changes nothing on either platform. See `BACKGROUND_EXECUTION.md`,
+steps 2 and 3, and `doc/ios.md`.
+
+**Fixed: two flutter_pear apps on one desktop shared one store, and the second failed with
+`STORAGE_UNAVAILABLE` (flutter_pear-3p1).** On macOS, Linux and Windows the store root was one
+folder per user (`~/Library/Application Support/flutter_pear`, `$XDG_DATA_HOME/flutter_pear`,
+`%LOCALAPPDATA%\flutter_pear`), so every flutter_pear app opened the same `pear-corestore`. Each app
+now has its own folder, keyed by the bundle identifier (macOS), the application id (Linux) or the
+executable name (Windows): for example `~/Library/Application Support/<bundle identifier>/flutter_pear`.
+iOS and Android are unchanged; they were already per app. The cached `bare` runtime stays shared.
+
+**Desktop data moves to a new, empty store.** An existing desktop app starts with an empty store
+after upgrading. flutter_pear does not move the old folder, because another app may own it. To keep
+your app's old data, quit it and move `pear-corestore` and `pear-bulk` from the old folder into the
+new one; see the "Storage root" section of `doc/macos.md`, `doc/linux.md` or `doc/windows.md`.
+
 ## 0.4.14
 
 **Fixed: a later connection to the same peer could carry no data (found by KinNode, gap G16).**

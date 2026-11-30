@@ -603,14 +603,35 @@ bool ResolveBundlePath(std::wstring *out_path) {
 // which Windows explicitly designs to roam across machines in domain
 // environments -- exactly the "a sync/restore forks a Hypercore writer key
 // onto a second device" failure mode this decision exists to avoid.
+//
+// Per app (flutter_pear-3p1): %LOCALAPPDATA% is shared by every app of the
+// user, so a bare "flutter_pear" folder there made every flutter_pear app
+// open the same pear-corestore (the second one failed with
+// STORAGE_UNAVAILABLE). The executable's name without ".exe" gives each app
+// its own store: %LOCALAPPDATA%\<exe name>\flutter_pear. The bare-runtime
+// cache (CachedBareRuntimePath) stays shared.
 bool ResolveStorageDir(std::wstring *out_dir) {
   wchar_t buf[MAX_PATH];
   DWORD len = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, MAX_PATH);
   if (len == 0 || len >= MAX_PATH) return false;
-  std::wstring dir = std::wstring(buf, len) + L"\\flutter_pear";
-  if (!CreateDirectoryW(dir.c_str(), nullptr) &&
-      GetLastError() != ERROR_ALREADY_EXISTS) {
-    return false;
+
+  wchar_t exe_path[MAX_PATH];
+  DWORD exe_len = GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
+  if (exe_len == 0 || exe_len == MAX_PATH) return false;
+  std::wstring exe_name(exe_path, exe_len);
+  size_t last_slash = exe_name.find_last_of(L'\\');
+  if (last_slash != std::wstring::npos) exe_name = exe_name.substr(last_slash + 1);
+  size_t dot = exe_name.find_last_of(L'.');
+  if (dot != std::wstring::npos && dot > 0) exe_name = exe_name.substr(0, dot);
+  if (exe_name.empty()) exe_name = L"flutter_pear_app";
+
+  std::wstring app_dir = std::wstring(buf, len) + L"\\" + exe_name;
+  std::wstring dir = app_dir + L"\\flutter_pear";
+  for (const std::wstring &d : {app_dir, dir}) {
+    if (!CreateDirectoryW(d.c_str(), nullptr) &&
+        GetLastError() != ERROR_ALREADY_EXISTS) {
+      return false;
+    }
   }
   *out_dir = dir;
   return true;

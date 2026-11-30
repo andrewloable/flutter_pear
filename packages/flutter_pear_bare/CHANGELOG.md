@@ -1,3 +1,23 @@
+## 0.4.15
+
+**Android: the worklet suspends with linger 0** (flutter_pear-dg0). `Worklet.suspend()` without an
+argument passed Bare Kit's default, which Bare Kit turns into 30 s; Dart's `PearLifecycle` has already
+waited out its own linger by then, so the host now asks for an immediate suspend. **Rebuilt the bundled
+pear-end** (including the desktop bundle copies) for the suspend and resume fix in `flutter_pear`.
+
+**Fixed: two flutter_pear apps on one desktop shared one store, and the second failed with
+`STORAGE_UNAVAILABLE` (flutter_pear-3p1).** On macOS, Linux and Windows the store root was one
+folder per user (`~/Library/Application Support/flutter_pear`, `$XDG_DATA_HOME/flutter_pear`,
+`%LOCALAPPDATA%\flutter_pear`), so every flutter_pear app opened the same `pear-corestore`. Each app
+now has its own folder, keyed by the bundle identifier (macOS), the application id (Linux) or the
+executable name (Windows): for example `~/Library/Application Support/<bundle identifier>/flutter_pear`.
+iOS and Android are unchanged; they were already per app. The cached `bare` runtime stays shared.
+
+**Desktop data moves to a new, empty store.** An existing desktop app starts with an empty store
+after upgrading. flutter_pear does not move the old folder, because another app may own it. To keep
+your app's old data, quit it and move `pear-corestore` and `pear-bulk` from the old folder into the
+new one; see the "Storage root" section of `doc/macos.md`, `doc/linux.md` or `doc/windows.md`.
+
 ## 0.4.14
 
 **Rebuilt the bundled pear-end** (including the desktop bundle copies) for the reconnect

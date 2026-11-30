@@ -214,6 +214,63 @@ const rawAddress = (stream) => (stream && stream.remoteHost ? stream.remoteHost 
   }
 }
 
+// Worklet suspend and resume (flutter_pear-dg0). Bare emits 'suspend' when the host suspends
+// the worklet and 'resume' when it resumes it. Android's host suspends after Dart's linger and
+// passes linger 0; iOS's host suspends when the app is backgrounded and passes Dart's linger,
+// which Bare Kit caps at the background time iOS has left. Without this the swarm's UDP sockets stayed open,
+// the OS froze the process with them, and after a long background the same DHT node never
+// reconnected (no connection in 90 s on an Android 13 phone). Hyperswarm's own suspend()
+// closes every connection and suspends discovery and the DHT socket; resume() re-binds it,
+// announces every joined topic again and dials known peers. The suspend waits out the linger
+// Bare passes, so a return within it (a quick app switch) cancels it and changes nothing.
+// Calls run one after another, so a resume never overlaps a suspend still in flight.
+let swarmSuspended = false // while true, sendState stays quiet: Dart shows "suspended"
+let pendingSwarmSuspend = null
+let swarmLifecycle = Promise.resolve()
+function queueSwarmLifecycle (step) {
+  swarmLifecycle = swarmLifecycle.then(step).catch((err) => {
+    diagnostic('swarm lifecycle failed', { message: String((err && err.message) || err) })
+  })
+  return swarmLifecycle
+}
+let pendingSwarmSuspendAt = 0
+function onWorkletSuspend (linger) {
+  const suspendSwarm = () => {
+    pendingSwarmSuspend = null
+    swarmSuspended = true
+    return queueSwarmLifecycle(() => swarm.suspend())
+  }
+  const at = Date.now() + (typeof linger === 'number' && linger > 0 ? linger : 0)
+  // A second suspend never pushes the deadline later: on iOS, Dart's own linger timer can
+  // suspend again after the native background hook did, with whatever time iOS has left.
+  if (pendingSwarmSuspend) {
+    if (pendingSwarmSuspendAt <= at) return swarmLifecycle
+    clearTimeout(pendingSwarmSuspend)
+    pendingSwarmSuspend = null
+  }
+  if (at > Date.now()) {
+    pendingSwarmSuspendAt = at
+    pendingSwarmSuspend = setTimeout(suspendSwarm, at - Date.now())
+    return swarmLifecycle
+  }
+  return suspendSwarm()
+}
+function onWorkletResume () {
+  if (pendingSwarmSuspend) {
+    clearTimeout(pendingSwarmSuspend) // back within the linger: nothing was suspended
+    pendingSwarmSuspend = null
+    return swarmLifecycle
+  }
+  return queueSwarmLifecycle(() => {
+    // Cleared first: a peer can connect while resume() is still running (the server resumes
+    // before discovery), and its CONNECTED must reach Dart.
+    swarmSuspended = false
+    return swarm.resume()
+  })
+}
+Bare.on('suspend', onWorkletSuspend)
+Bare.on('resume', onWorkletResume)
+
 // True unless the connection can be shown to be direct: an unreadable address counts as
 // relayed. It may say relayed for a direct connection, never direct for a relayed one.
 function isRelayed (conn) {
@@ -365,6 +422,7 @@ const openConnections = new Map() // conn -> info
 // E2.7: the PearSwarmState machine's wire side -- see swarm.dart's
 // PearSwarmStatus/PearSwarmState for the Dart-side consumer.
 function sendState (topicHex, state, reason) {
+  if (swarmSuspended) return // the connections suspend() closes are not news; see onWorkletSuspend
   send({ ev: EventName.SWARM_LIFECYCLE, p: { topic: topicHex, state, ...(reason ? { reason } : {}) } })
 }
 

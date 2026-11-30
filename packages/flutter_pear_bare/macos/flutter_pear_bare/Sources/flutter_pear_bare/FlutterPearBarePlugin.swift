@@ -380,9 +380,20 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
     // decision 35: never Documents, an iCloud restore of Hypercore writer
     // keys onto a second device forks cores). macOS's FileManager API is
     // identical to iOS's here.
+    //
+    // Per app (flutter_pear-3p1): a non-sandboxed app's Application Support
+    // is the user's SHARED ~/Library/Application Support, so a bare
+    // "flutter_pear" folder there made every flutter_pear app on the Mac
+    // open the same pear-corestore, and the second one to start failed
+    // with STORAGE_UNAVAILABLE. The bundle identifier segment gives each
+    // app its own store. The bare-runtime cache (cachedBareRuntimePath)
+    // stays shared on purpose: it is a read-only, checksum-verified binary.
     let appSupportURL = try FileManager.default.url(
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-    let storageBase = appSupportURL.appendingPathComponent("flutter_pear", isDirectory: true)
+    let appId = Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
+    let storageBase = appSupportURL
+      .appendingPathComponent(appId, isDirectory: true)
+      .appendingPathComponent("flutter_pear", isDirectory: true)
     try FileManager.default.createDirectory(at: storageBase, withIntermediateDirectories: true)
 
     // Resolve `bare` ourselves (flutter_pear-a4p Defect 1) -- `Process` has

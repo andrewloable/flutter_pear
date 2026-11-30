@@ -108,6 +108,22 @@ environments. Roaming would risk exactly the failure mode Eng2 decision 35
 exists to prevent: a sync/profile-roam restoring a Hypercore writer key onto
 a second device and forking the core, not just duplicating a file.
 
+The full path is `%LOCALAPPDATA%\<executable name>\flutter_pear\`, where the
+executable name is the app's `.exe` without the extension.
+
+**Per app since 0.4.15.** Older versions used one shared `%LOCALAPPDATA%\flutter_pear` folder for
+every flutter_pear app of the user, so a second flutter_pear app on the same
+computer opened the same store and failed with `STORAGE_UNAVAILABLE`. Each
+app now gets its own `%LOCALAPPDATA%\<executable name>\flutter_pear`. The bare-runtime cache stays shared, because it
+holds only a checksum-verified binary.
+
+**Moving an old store by hand.** flutter_pear never moves the old folder on
+its own, because another app may own it. If your app was the only flutter_pear
+app on the machine and you want its old data back: quit the app, then move the
+old folder's `pear-corestore` and `pear-bulk` into the new folder (leave
+`bare-runtime` where it is). If the app has already started once on the new
+version, delete the new, empty `pear-corestore` first.
+
 ## The `bare` runtime is fetched automatically, not a manual install
 
 **As of flutter_pear-8f6, a flutter_pear Windows app fetches its own

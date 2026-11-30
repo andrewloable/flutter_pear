@@ -292,8 +292,20 @@ static gboolean start_worklet(FlutterPearBarePlugin* self,
   // is not synced by any Linux desktop environment by default, matching
   // that same "never let a backup/sync restore fork a Hypercore writer key
   // onto a second device" rationale).
-  g_autofree gchar* storage_base =
-      g_build_filename(g_get_user_data_dir(), "flutter_pear", nullptr);
+  //
+  // Per app (flutter_pear-3p1): the XDG data dir is shared by every app of
+  // the user, so a bare "flutter_pear" folder there made every flutter_pear
+  // app open the same pear-corestore (the second one failed with
+  // STORAGE_UNAVAILABLE). The GApplication id (APPLICATION_ID in the
+  // runner's CMakeLists.txt), or the program name when there is none, gives
+  // each app its own store. The bare-runtime cache stays shared.
+  GApplication* app = g_application_get_default();
+  const gchar* app_id =
+      app != nullptr ? g_application_get_application_id(app) : nullptr;
+  if (app_id == nullptr || app_id[0] == '\0') app_id = g_get_prgname();
+  if (app_id == nullptr || app_id[0] == '\0') app_id = "flutter_pear_app";
+  g_autofree gchar* storage_base = g_build_filename(
+      g_get_user_data_dir(), app_id, "flutter_pear", nullptr);
   if (g_mkdir_with_parents(storage_base, 0700) != 0) {
     g_set_error(error, g_quark_from_static_string("flutter_pear_bare"), 2,
                 "could not create storage directory %s", storage_base);
