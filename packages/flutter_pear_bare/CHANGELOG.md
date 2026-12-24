@@ -1,3 +1,10 @@
+## 0.4.16
+
+**Fixed: Android and iOS ignored `BareWorklet.start(bundlePath:)`** (flutter_pear-0km). They always
+loaded the bundled pear-end, so an app with its own bundle ran the wrong one, or failed with
+`worklet_start_failed` when it did not ship `flutter_pear`. Both now boot the file at `bundlePath`, as
+the macOS, Linux and Windows hosts do. Without `bundlePath` nothing changes.
+
 ## 0.4.15
 
 **Android: the worklet suspends with linger 0** (flutter_pear-dg0). `Worklet.suspend()` without an

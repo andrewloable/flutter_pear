@@ -1,3 +1,9 @@
+## 0.4.16
+
+No change to this package. Released in step with `flutter_pear_bare` 0.4.16, which fixes
+`BareWorklet.start(bundlePath:)` on Android and iOS (flutter_pear-0km). Apps that start Pear with
+`Pear.start()` are not affected.
+
 ## 0.4.15
 
 **Fixed: after a lifecycle suspend and resume, the swarm never reconnected (flutter_pear-dg0).**

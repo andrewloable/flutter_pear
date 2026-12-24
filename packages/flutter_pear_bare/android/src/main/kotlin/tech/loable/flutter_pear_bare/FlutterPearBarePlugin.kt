@@ -9,6 +9,7 @@ import io.flutter.plugin.common.BasicMessageChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMessageCodec
+import java.io.File
 import java.nio.ByteBuffer
 import to.holepunch.bare.kit.IPC
 import to.holepunch.bare.kit.Worklet
@@ -143,7 +144,7 @@ class FlutterPearBarePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     // worklet really is suspicious) and the normal, longer
                     // bound for a genuine cold boot (real JS engine + native
                     // module init that legitimately takes real time).
-                    val reattached = startWorklet()
+                    val reattached = startWorklet(call.argument<String>("bundlePath"))
                     result.success(mapOf("reattached" to reattached, "generationId" to workletGeneration))
                 } catch (e: Throwable) {
                     // Throwable, not Exception: native/JNI failures (e.g. a
@@ -176,8 +177,12 @@ class FlutterPearBarePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    /** Returns true if this call reattached to an already-running worklet, false if it booted a fresh one. */
-    private fun startWorklet(): Boolean {
+    /**
+     * Returns true if this call reattached to an already-running worklet, false if it booted a fresh one.
+     * [bundlePath] is the absolute path of the bundle file to boot, or null for the bundled pear-end;
+     * a reattach ignores it, as the desktop hosts do.
+     */
+    private fun startWorklet(bundlePath: String?): Boolean {
         // Hot-restart safe: Dart state resets but the native worklet keeps
         // running — just re-point the read loop at the (new) Dart-side ipc.
         if (worklet != null) {
@@ -189,9 +194,9 @@ class FlutterPearBarePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // calls source.reset() with no preceding mark() — relies on
         // reset()-without-mark() being a no-op "seek to start" for whatever
         // stream type it's handed; safer to own the bytes ourselves).
-        val bytes = applicationContext.assets
-            .open(bundleAssetPath)
-            .use { it.readBytes() }
+        val bytes =
+            if (bundlePath != null) File(bundlePath).readBytes()
+            else applicationContext.assets.open(bundleAssetPath).use { it.readBytes() }
         val source = ByteBuffer.allocateDirect(bytes.size).apply {
             put(bytes)
             flip()
@@ -233,7 +238,7 @@ class FlutterPearBarePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // storage-path helper -- argv is the only channel available to hand
         // the JS side a real, writable, per-app location. See index.js's
         // BULK_STORAGE_DIR (the file-path bulk seam, codex #4 LOCKED).
-        w.start("/pear-end.bundle", source, arrayOf(applicationContext.filesDir.absolutePath))
+        w.start(bundlePath ?: "/pear-end.bundle", source, arrayOf(applicationContext.filesDir.absolutePath))
         worklet = w
         workletIpc = IPC(w)
         workletGeneration++ // a fresh boot is always a NEW generation (flutter_pear-3vh)

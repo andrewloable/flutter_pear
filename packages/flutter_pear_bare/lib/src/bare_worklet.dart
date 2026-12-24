@@ -132,6 +132,11 @@ class BareWorklet implements WorkletIpc {
 
   /// Starts the worklet from the bundled pear-end, or from [bundlePath] if given.
   ///
+  /// [bundlePath] is the absolute path of a bundle file (not an asset key), on
+  /// every platform. On Android and iOS a bundle loads its native addons from
+  /// the app itself: an addon, or a version of one, that this plugin does not
+  /// ship has to be linked into the app with `bare-link`.
+  ///
   /// [lingerMs] (flutter_pear-ovt.3.4, D11): on iOS, how long the native
   /// host should let the worklet keep running after the app backgrounds
   /// before it suspends it itself (`BareWorklet.suspendWithLinger`), armed

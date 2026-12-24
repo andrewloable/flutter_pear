@@ -141,7 +141,8 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
     case "start":
       do {
         let args = call.arguments as? [String: Any]
-        let reattached = try startWorklet(lingerMs: args?["lingerMs"] as? Int)
+        let reattached = try startWorklet(
+          bundlePath: args?["bundlePath"] as? String, lingerMs: args?["lingerMs"] as? Int)
         result(["reattached": reattached, "generationId": FlutterPearBarePlugin.workletGeneration])
       } catch {
         // A genuine native-side crash can't be caught here at all -- that's
@@ -170,8 +171,10 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
   }
 
   /// Returns true if this call reattached to an already-running worklet, false if it booted a fresh one.
+  /// [bundlePath]: the absolute path of the bundle file to boot, or nil for
+  /// the bundled pear-end; a reattach ignores it, as the desktop hosts do.
   /// [lingerMs]: see the static `lingerMs` field's doc.
-  private func startWorklet(lingerMs: Int?) throws -> Bool {
+  private func startWorklet(bundlePath: String?, lingerMs: Int?) throws -> Bool {
     if let lingerMs = lingerMs {
       FlutterPearBarePlugin.lingerMs = lingerMs
     }
@@ -206,9 +209,18 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
       return true
     }
 
-    let assetKey = FlutterDartProject.lookupKey(forAsset: bundleAssetSubpath, fromPackage: bundlePackage)
-    guard let bundlePath = Bundle.main.path(forResource: assetKey, ofType: nil) else {
-      throw FlutterPearBareError.bundleNotFound
+    let resolvedBundlePath: String
+    if let bundlePath = bundlePath {
+      guard FileManager.default.fileExists(atPath: bundlePath) else {
+        throw FlutterPearBareError.bundleNotFound
+      }
+      resolvedBundlePath = bundlePath
+    } else {
+      let assetKey = FlutterDartProject.lookupKey(forAsset: bundleAssetSubpath, fromPackage: bundlePackage)
+      guard let path = Bundle.main.path(forResource: assetKey, ofType: nil) else {
+        throw FlutterPearBareError.bundleNotFound
+      }
+      resolvedBundlePath = path
     }
 
     // Application Support is not auto-created on iOS, and index.js creates
@@ -223,7 +235,7 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
     guard let w = BareWorklet(configuration: nil) else {
       throw FlutterPearBareError.workletInitFailed
     }
-    w.start(bundlePath, arguments: [storageBase.path])
+    w.start(resolvedBundlePath, arguments: [storageBase.path])
     guard let wipc = BareIPC(worklet: w) else {
       throw FlutterPearBareError.workletInitFailed
     }

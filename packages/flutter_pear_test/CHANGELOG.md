@@ -1,3 +1,7 @@
+## 0.4.16
+
+No change to the fake. Released in step with `flutter_pear` 0.4.16.
+
 ## 0.4.15
 
 No change to the fake. Released in step with `flutter_pear` 0.4.15.
