@@ -773,6 +773,18 @@ const BULK_STORAGE_DIR = path.join(STORAGE_DIR, 'pear-bulk')
 // once at boot, like `swarm` -- Method.STORE_GET below never re-opens it.
 const store = new Corestore(path.join(STORAGE_DIR, 'pear-corestore'))
 
+// Desktop only (flutter_pear-2pr): this runtime is a subprocess, and one that outlives its
+// host keeps the store locked, so the app's next start fails with STORAGE_UNAVAILABLE. When
+// the host is gone, release the store, leave the swarm and exit. The exit is bounded:
+// leaving the swarm talks to the network, and the next start may already be waiting.
+const HOST_GONE_EXIT_MS = 2000
+if (typeof BareKit === 'undefined') {
+  IPC.onHostGone(() => {
+    setTimeout(() => Bare.exit(0), HOST_GONE_EXIT_MS)
+    Promise.allSettled([store.close(), swarm.destroy()]).then(() => Bare.exit(0))
+  })
+}
+
 // Cores this worklet generation has opened via Method.STORE_GET, by public
 // key (hex) -- Method.CORE_APPEND/CORE_GET/CORE_REPLICATE/CORE_CLOSE all
 // look a core up here rather than trusting whatever key Dart sends.

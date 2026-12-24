@@ -1,8 +1,12 @@
 ## 0.4.16
 
-No change to this package. Released in step with `flutter_pear_bare` 0.4.16, which fixes
-`BareWorklet.start(bundlePath:)` on Android and iOS (flutter_pear-0km). Apps that start Pear with
-`Pear.start()` are not affected.
+**Fixed: on desktop, an app ended by a crash or a signal left its `bare` runtime running, and the next
+start failed with `STORAGE_UNAVAILABLE`** (flutter_pear-2pr). The orphan kept the app's store locked
+until it was killed by hand. pear-end now closes the store, leaves the swarm and exits when its host is
+gone, within about two seconds. Android and iOS run the worklet inside the app and were not affected.
+
+`flutter_pear_bare` 0.4.16 also fixes `BareWorklet.start(bundlePath:)` on Android and iOS
+(flutter_pear-0km). Apps that start Pear with `Pear.start()` are not affected by that one.
 
 ## 0.4.15
 

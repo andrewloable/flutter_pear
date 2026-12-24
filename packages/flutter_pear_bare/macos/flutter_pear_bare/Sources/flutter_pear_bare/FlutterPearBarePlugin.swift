@@ -299,9 +299,9 @@ public class FlutterPearBarePlugin: NSObject, FlutterPlugin {
   /// rationale as iOS's `registerBackgroundObserversOnce`. This closes the
   /// orphaned-subprocess gap observed during E-D2a/E-D3 testing (`pgrep -fl
   /// bare` showing leftover processes after the parent app was killed) only
-  /// for THIS path -- an external SIGKILL of the Flutter app can never be
-  /// intercepted by any in-process code, a fundamental OS limit, not a gap
-  /// this fixes.
+  /// for THIS path. On a crash or a signal no host code runs; pear-end then
+  /// exits by itself when its stdin pipe closes (flutter_pear-2pr,
+  /// desktop-ipc.js's onHostGone).
   private static func registerTerminationObserverOnce() {
     guard !terminationObserverRegistered else { return }
     terminationObserverRegistered = true

@@ -56,12 +56,10 @@ process's `GApplication` "shutdown" signal) cleanly terminates the `bare`
 subprocess — the Linux host registers a `RegisterWithRegistrar`-time hook
 via `g_application_get_default()` + `g_signal_connect(app, "shutdown", ...)`
 that kills it explicitly, with zero changes needed to a consuming app's own
-generated `my_application.cc`. This does **not** cover an external
-`SIGKILL` of the Flutter app process itself — no in-process code can
-intercept that, on any platform (same fundamental OS limit documented on
-[macOS](macos.md#orphaned-subprocess-on-quit)). If your workflow regularly
-force-kills the app during development, expect an orphaned `bare` process
-left behind; this is not a bug.
+generated `my_application.cc`. On any other end of the app (a crash,
+`SIGTERM`, `SIGKILL`) the subprocess ends itself when its stdin pipe closes,
+exactly as on [macOS](macos.md#orphaned-subprocess-on-quit)
+(flutter_pear-2pr).
 
 ## Validation tier
 

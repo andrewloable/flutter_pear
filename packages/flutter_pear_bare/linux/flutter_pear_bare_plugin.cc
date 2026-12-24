@@ -87,8 +87,9 @@ static void terminate_worklet_state();
 // NSApplication.willTerminateNotification hook. Reached via the process's
 // singleton GApplication rather than any consumer-side code change (no
 // my_application.cc edit needed) -- this closes the orphaned-subprocess
-// gap for a graceful quit; an external SIGKILL can never be intercepted by
-// any in-process code, a fundamental OS limit, not a gap this fixes.
+// gap for a graceful quit. On a crash or a signal no host code runs;
+// pear-end then exits by itself when its stdin pipe closes (flutter_pear-2pr,
+// desktop-ipc.js's onHostGone).
 static void on_app_shutdown(GApplication* application, gpointer user_data) {
   if (g_worklet_process == nullptr) return;
   g_message(

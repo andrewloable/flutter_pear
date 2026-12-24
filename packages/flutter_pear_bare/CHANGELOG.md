@@ -5,6 +5,13 @@ loaded the bundled pear-end, so an app with its own bundle ran the wrong one, or
 `worklet_start_failed` when it did not ship `flutter_pear`. Both now boot the file at `bundlePath`, as
 the macOS, Linux and Windows hosts do. Without `bundlePath` nothing changes.
 
+**Fixed: on desktop, an app ended by a crash or a signal left its `bare` runtime running, and the next
+start failed with `STORAGE_UNAVAILABLE`** (flutter_pear-2pr). The orphan kept the app's store locked
+until it was killed by hand. pear-end now closes the store, leaves the swarm and exits when its host is
+gone, within about two seconds. Android and iOS run the worklet inside the app and were not affected.
+A custom desktop bundle has to exit by itself when its stdin ends. **Rebuilt the bundled pear-end**
+(including the desktop bundle copies) for this.
+
 ## 0.4.15
 
 **Android: the worklet suspends with linger 0** (flutter_pear-dg0). `Worklet.suspend()` without an

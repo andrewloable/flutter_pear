@@ -29,6 +29,21 @@ module.exports = {
     on (event, cb) {
       stdin.on(event, cb)
       return this
+    },
+    // Calls cb once, when the host process is gone (flutter_pear-2pr). The OS closes
+    // the host's ends of both pipes however it ended (quit, crash, SIGKILL), so stdin
+    // ending is the one signal no host has to send. A write that then fails on stdout
+    // means the same; unhandled, it would be a crash instead of a clean shutdown.
+    onHostGone (cb) {
+      let called = false
+      const once = () => {
+        if (called) return
+        called = true
+        cb()
+      }
+      stdin.on('end', once)
+      stdin.on('error', once)
+      stdout.on('error', once)
     }
   }
 }

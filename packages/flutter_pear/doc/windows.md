@@ -64,17 +64,17 @@ visible from Dart; it's mentioned here only because it explains why Windows
 needed meaningfully different subprocess-management code from macOS/Linux
 even though the plugin's own Dart-facing contract is identical.
 
-### Orphaned subprocess on quit — Windows actually does slightly better here
+### Orphaned subprocess on quit
 
 A real, normal app quit cleanly terminates the whole worklet process tree —
 the Windows host registers a `RegisterTopLevelWindowProcDelegate` hook that
 watches for `WM_DESTROY` on the app's own top-level window and tears the
 tree down explicitly, with zero changes needed to a consuming app's own
-generated runner code. Like macOS/Linux, this does **not** cover an external
-force-kill by itself (no in-process code can intercept that, on any
-platform — see [macOS's own note](macos.md#orphaned-subprocess-on-quit)).
-**Unlike macOS/Linux, Windows gets cleanup in that case too, as a side
-effect of the Job Object's `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` flag**:
+generated runner code. That hook does not run on an external force-kill.
+**Windows gets cleanup in that case too, from the Job Object's
+`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` flag** (on
+[macOS and Linux](macos.md#orphaned-subprocess-on-quit) pear-end exits by
+itself instead, when its stdin closes):
 Windows automatically tears down every process still assigned to a job the
 moment the job's last handle is closed, which happens implicitly when the
 OS reaps the killed app's handle table — confirmed directly (not assumed)

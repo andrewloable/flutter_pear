@@ -72,12 +72,16 @@ itself gives you no such signal automatically the way iOS/Android's
 A real, normal app quit (Cmd-Q, Dock → Quit, or any path that reaches
 `NSApplication.terminate(_:)`) cleanly terminates the `bare` subprocess —
 the macOS host listens for `NSApplication.willTerminateNotification` and
-kills it explicitly. This does **not** cover an external `SIGKILL` of the
-Flutter app process itself (e.g. Activity Monitor "Force Quit", or a
-debugger detaching via a raw process kill instead of a graceful quit) — no
-in-process code can intercept that, on any platform. If your workflow
-regularly force-kills the app during development, expect an orphaned `bare`
-process left behind; this is a fundamental OS limit, not a bug.
+kills it explicitly.
+
+Any other end of the app (a crash, Activity Monitor "Force Quit", `SIGTERM`,
+`SIGKILL`) runs no code in the host, so there the `bare` subprocess ends
+itself: macOS closes the pipe between the two, and pear-end then closes the
+store, leaves the swarm and exits, within about two seconds
+(flutter_pear-2pr). Before 0.4.16 the subprocess stayed behind and kept the
+store locked, so the app's next start failed with `STORAGE_UNAVAILABLE`. A
+custom bundle passed as `bundlePath` has to do the same: exit when its stdin
+ends.
 
 ## Validation tier
 
